@@ -42,6 +42,8 @@ def build_parser():
     ap.add_argument("--snf_iter", type=int, default=20, help="SNF iterations (proposed models, SNF)")
     ap.add_argument("--snf_mu", type=float, default=0.5, help="SNF similarity kernel width (proposed models)")
     ap.add_argument("--lp_mu", type=float, default=1.0, help="label propagation smoothness mu (LP, SGF, SNF)")
+    ap.add_argument("--snf_loss", type=float, default=1.0,
+                    help="SNFGCN-E2E: weight of the SNF loss (0 = without it; models/snfgcn-e2e.py)")
     ap.add_argument("--original", action="store_true",
                     help="train the GCNs as the original code: softmax output fed to the cross-entropy (a softmax "
                          "applied twice), early stopping on the validation loss and the weights of the last epoch")
