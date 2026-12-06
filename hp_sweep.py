@@ -2,8 +2,8 @@
 
   python -B hp_sweep.py                          # every model, in the order below (sGCN first: the others reuse it)
   python -B hp_sweep.py --models iGCN HAN        # some models
-  JOBS: --jobs 4 (parallel runs, one CPU thread each), seeds: --seeds 0 1 2 3 4 (default; HAN 0 1 2)
-  The whole search took about 6 hours on 4 CPU cores (HAN about a third of it).
+  JOBS: --jobs 4 (parallel runs, one CPU thread each), seeds: --seeds 0 1 2 3 4 (default; HAN, SNFGCN-E2E 0 1 2)
+  The whole search took about 8 hours on 4 CPU cores (HAN and SNFGCN-E2E about half of it).
 
 Rule: every candidate is run with seeds --seeds (default 0-4; each run covers the 4 label rates x 4 classes x 5 folds)
 and ranked by its mean validation AUROC (over the label rates and seeds; sGCN also over its 3 graphs). The test set is
@@ -13,9 +13,9 @@ code's settings (BASE):
   stage 2  the best value of every setting that beat BASE in stage 1, together; then learning rate x weight decay around
            it (3 x 3)
 Label propagation models (LP, SGF, SNF): a grid over mu (SNF also the SNF iterations).
-HAN, much slower, has fewer stage-1 candidates (HAN_STAGE1), stage 2 is only the combination of the best values, and
-it was searched with seeds 0-2. The proposed variants SNFGCN_star, SNFGCN_P and SNFGCN_P_star use the settings found for
-SNFGCN (they differ only in the fusion), so the search covers SNFGCN.
+HAN and SNFGCN-E2E, much slower, have fewer stage-1 candidates (HAN_STAGE1, E2E_STAGE1), stage 2 is only the
+combination of the best values, and they were searched with seeds 0-2. The proposed variants SNFGCN_star, SNFGCN_P and
+SNFGCN_P_star use the settings found for SNFGCN (they differ only in the fusion), so the search covers SNFGCN.
 The proposed models and eGCN reuse the sGCN of config/models/sGCN.yaml, so sGCN is searched (and its yaml written) first.
 
 Output: runs in <out>/<model>/<candidate>/ (finished runs are skipped, so an interrupted search resumes),
@@ -43,14 +43,23 @@ SNF_BASE, SNF_STAGE1 = {"snf_iter": 20, "snf_mu": 0.5}, {"snf_iter": [5, 10, 40]
 # no longer patience, and it was searched with seeds 0-2 (python -B hp_sweep.py --models HAN --seeds 0 1 2)
 HAN_STAGE1 = {"lr": [0.001, 0.003, 0.03, 0.1], "weight_decay": [0, 5e-5, 5e-3, 5e-2], "hidden": [16],
               "dropout": [0.5], "lr_decay": [0.99, 1.0]}
+# SNFGCN-E2E is also slow (the SNF loss in every training step): it starts from SNFGCN's settings with the SNF loss
+# weight at 1 and varies the SNF loss weight (0 = without it), learning rate and weight decay; seeds 0-2, stage 2 only
+# the combination of the best values
+E2E_BASE = {"lr": 0.01, "weight_decay": 5e-4, "hidden": 64, "dropout": 0.0, "lr_decay": 0.95, "patience": 20,
+            "epochs": 300, "snf_iter": 20, "snf_mu": 0.5, "snf_loss": 1.0}
+E2E_STAGE1 = {"snf_loss": [0.0, 0.3, 3.0, 10.0], "lr": [0.003, 0.03], "weight_decay": [5e-5, 5e-3]}
+SLOW = ("HAN", "SNFGCN-E2E")
 HAN_BASE = {"heads": 8}
 LP_MU = [0.1, 0.3, 1, 3, 10, 30, 100]
 SHORT = {"lr": "lr", "weight_decay": "wd", "hidden": "h", "dropout": "do", "lr_decay": "dec", "patience": "pat",
-         "epochs": "ep", "snf_iter": "it", "snf_mu": "mu", "lp_mu": "lpmu", "heads": "hd"}
-ORDER = ["sGCN", "iGCN", "SNFGCN", "LP", "SGF", "SNF", "HAN"]
+         "epochs": "ep", "snf_iter": "it", "snf_mu": "mu", "lp_mu": "lpmu", "heads": "hd", "snf_loss": "sl"}
+ORDER = ["sGCN", "iGCN", "SNFGCN", "LP", "SGF", "SNF", "HAN", "SNFGCN-E2E"]
 
 
 def base_of(model):
+    if model == "SNFGCN-E2E":
+        return dict(E2E_BASE)
     if model in ("LP", "SGF"):
         return {"lp_mu": 1.0}
     if model == "SNF":
@@ -128,7 +137,8 @@ def search(model, a):
     else:
         if model in PROPOSED:                                # fill the sGCN cache once (eGCN trains the same sGCNs)
             evaluate("eGCN", {"prewarm": {}}, a)
-        stage1 = HAN_STAGE1 if model == "HAN" else dict(STAGE1, **(SNF_STAGE1 if model in PROPOSED else {}))
+        stage1 = ({"HAN": HAN_STAGE1, "SNFGCN-E2E": E2E_STAGE1}.get(model)
+                  or dict(STAGE1, **(SNF_STAGE1 if model in PROPOSED else {})))
         cfgs["base"] = dict(base)
         for k, vals in stage1.items():
             for v in vals:
@@ -145,7 +155,7 @@ def search(model, a):
             if top[0] > res["base"][0]:
                 best[k] = top[1]
         cfgs2 = {name_of(best, base): best}
-        for lr in ((best["lr"] / 3, best["lr"], best["lr"] * 3) if model != "HAN" else ()):
+        for lr in ((best["lr"] / 3, best["lr"], best["lr"] * 3) if model not in SLOW else ()):
             for wd in ((best["weight_decay"] / 10, best["weight_decay"], best["weight_decay"] * 10)
                        if best["weight_decay"] > 0 else (0, 5e-5, 5e-4)):
                 c = dict(best, lr=float(f"{lr:.3g}"), weight_decay=float(f"{wd:.3g}"))
@@ -171,14 +181,14 @@ def search(model, a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--models", nargs="+", default=ORDER, choices=ORDER + PROPOSED[1:])
-    ap.add_argument("--seeds", type=int, nargs="+", default=None, help="default: 0-4 (HAN: 0-2)")
+    ap.add_argument("--seeds", type=int, nargs="+", default=None, help="default: 0-4 (HAN, SNFGCN-E2E: 0-2)")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--out", default="results/hp_sweep")
     ap.add_argument("--cache", default="results/cache")
     a = ap.parse_args()
     seeds = a.seeds
     for model in a.models:
-        a.seeds = seeds or ([0, 1, 2] if model == "HAN" else [0, 1, 2, 3, 4])
+        a.seeds = seeds or ([0, 1, 2] if model in SLOW else [0, 1, 2, 3, 4])
         search(model, a)
 
 

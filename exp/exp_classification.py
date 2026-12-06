@@ -16,6 +16,8 @@ Pipelines (models/__init__.py):
   eGCN        mean of the sGCN scores of the graphs
   SNFGCN*     sGCN of every graph -> node embeddings H_k (convolution output, min-max scaled) -> status matrices
               P_k = SNF kernel of H_k, local affinities S_k = W_k + I -> SNF (variant options) -> GCN on the fused graph
+  SNFGCN-E2E  one model: GCN of every graph -> GCN on the SNF graph of the raw graphs, SNF also a loss
+              (models/snfgcn-e2e.py)
   HAN         HAN on the graphs
   LP, SGF     label propagation on the mean graph, on the SGF-weighted graph
   SNF         label propagation on SNF of the raw graphs (P_k = W_k normalised, S_k = W_k + I)
@@ -46,7 +48,7 @@ from sklearn.preprocessing import MinMaxScaler
 from torch.nn import functional as F
 
 from data.dataset import load_multiplex, splits
-from models import PROPOSED, SNF_VARIANTS
+from models import PROPOSED, SNF_VARIANTS, load_snfgcn_e2e
 from models.fusion import normalized_laplacian, sgf_weights, snf, softmax, status_matrix, _normalize
 from models.gcn import GCN, gcn_adjacency
 from models.han import HAN, han_edges
@@ -97,6 +99,8 @@ def train_model(model, inputs, split, args):
         if args.original:
             out = torch.softmax(out, dim=1)
         loss = F.cross_entropy(out[tr], y[tr])
+        if hasattr(model, "extra_loss"):             # SNFGCN-E2E: the SNF loss
+            loss = loss + model.extra_loss()
         loss.backward()
         opt.step()
         if args.original:                            # val loss of the pre-step output, last weights kept
@@ -189,6 +193,14 @@ def predict(args, s1, W_list, split):
         W_snf = snf(P, S, args.snf_iter, cross_alpha=alpha if cross else None, fuse_alpha=alpha if fuse else None)
         prob, _, best_epoch, last = gcn_on_graph(W_snf, split, args, "final")
         return prob, best_epoch, last
+    if m == "SNFGCN-E2E":
+        assert not args.original, "--original is the original code's training; SNFGCN-E2E is new"
+        torch.manual_seed(split.init_seed("final"))
+        model = load_snfgcn_e2e()(W_list, args.hidden, 2, dropout=args.dropout, snf_iter=args.snf_iter,
+                                  snf_mu=args.snf_mu, snf_loss=args.snf_loss)
+        model, best_epoch, last = train_model(model, (), split, args)
+        with torch.no_grad():
+            return torch.softmax(model(), dim=1)[:, 1].numpy(), best_epoch, last
     if m == "HAN":
         n = W_list[0].shape[0]
         torch.manual_seed(split.init_seed("final"))
