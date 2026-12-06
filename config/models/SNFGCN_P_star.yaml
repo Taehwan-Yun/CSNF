@@ -1,0 +1,13 @@
+# SNFGCN_P_star (proposed variant) settings: those chosen for SNFGCN (config/models/SNFGCN.yaml, tables/hp_sweep_SNFGCN.csv);
+# the variants differ from SNFGCN only in the fusion (models/fusion.snf), so they were not searched separately.
+# The first-stage sGCNs, whose embeddings SNF fuses, use config/models/sGCN.yaml.
+hyperparameter:
+  lr: 0.01
+  weight_decay: 0.0005
+  hidden: 64
+  dropout: 0.0
+  lr_decay: 0.95
+  patience: 20
+  epochs: 300
+  snf_iter: 20
+  snf_mu: 0.5

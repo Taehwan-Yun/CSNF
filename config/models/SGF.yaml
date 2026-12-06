@@ -1,0 +1,4 @@
+# SGF (label propagation on the SGF-weighted graph) settings, chosen on the validation set (python -B hp_sweep.py, tables/hp_sweep_SGF.csv):
+# mu in {0.1, 0.3, 1, 3, 10, 30, 100}, the highest mean validation AUROC over seeds 0-4 and the 4 label rates.
+hyperparameter:
+  lp_mu: 10.0
