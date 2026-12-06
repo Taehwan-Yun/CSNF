@@ -1,9 +1,9 @@
 """Hyperparameter search of the models on the validation set (the settings in config/models/<model>.yaml).
 
   python -B hp_sweep.py                          # every model, in the order below (sGCN first: the others reuse it)
-                                                 # (HAN with --seeds 0 1 2: python -B hp_sweep.py --models HAN --seeds 0 1 2)
   python -B hp_sweep.py --models iGCN HAN        # some models
-  JOBS: --jobs 4 (parallel runs, one CPU thread each), seeds: --seeds 0 1 2 3 4
+  JOBS: --jobs 4 (parallel runs, one CPU thread each), seeds: --seeds 0 1 2 3 4 (default; HAN 0 1 2)
+  The whole search took about 6 hours on 4 CPU cores (HAN about a third of it).
 
 Rule: every candidate is run with seeds --seeds (default 0-4; each run covers the 4 label rates x 4 classes x 5 folds)
 and ranked by its mean validation AUROC (over the label rates and seeds; sGCN also over its 3 graphs). The test set is
@@ -171,12 +171,14 @@ def search(model, a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--models", nargs="+", default=ORDER, choices=ORDER + PROPOSED[1:])
-    ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2, 3, 4])
+    ap.add_argument("--seeds", type=int, nargs="+", default=None, help="default: 0-4 (HAN: 0-2)")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--out", default="results/hp_sweep")
     ap.add_argument("--cache", default="results/cache")
     a = ap.parse_args()
+    seeds = a.seeds
     for model in a.models:
+        a.seeds = seeds or ([0, 1, 2] if model == "HAN" else [0, 1, 2, 3, 4])
         search(model, a)
 
 

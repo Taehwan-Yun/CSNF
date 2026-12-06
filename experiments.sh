@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # README 성능 비교표를 다시 만듭니다: 모델 13개 × seed 0–9(튜닝한 설정) + 원래 코드 설정 9개 × seed 0–9 = 220런.
-# 저장소 루트에서:  bash experiments.sh       (CPU 4코어에서 1시간 안팎)
+# 저장소 루트에서:  bash experiments.sh       (CPU 4코어에서 2시간 안팎, 그중 HAN이 절반쯤)
 # - 결과: $OUT/tuned/<모델>/run_<seed>/ (config/models/<모델>.yaml의 튜닝한 설정),
 #   $OUT/original/<모델>/run_<seed>/ (원래 코드의 설정과 학습 방식: --config none --original)
 #   각 실험 폴더의 summary.csv에 seed별 값과 평균(mean)·표준편차(std)·중앙값(median)이 모입니다.
