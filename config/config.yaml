@@ -1,0 +1,11 @@
+# Settings of run.py (utils/setup.py reads it). Precedence: command line > config/models/<model>.yaml > this file >
+# code defaults (utils/args.py, the original code's settings). --config none = the code defaults only.
+Experiment:
+  data: data/BRCA_mod.pickle
+  label_rates: [0.01, 0.05, 0.1, 0.2]
+  folds: 5
+  valid_size: 0.2
+  seed: 0
+  select_metric: loss     # validation cross-entropy picks the epoch (the validation AUROC then ranks the settings)
+  output_dir: results
+  exp_name: basic

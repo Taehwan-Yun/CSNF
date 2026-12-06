@@ -1,0 +1,11 @@
+# iGCN (GCN on the SGF-weighted sum of the graphs) settings, chosen on the validation set (python -B hp_sweep.py,
+# tables/hp_sweep_iGCN.csv): the candidate with the highest mean validation AUROC over seeds 0-4 and the 4 label rates.
+# The original code: lr 0.01, weight_decay 5e-4, hidden 8, dropout 0, lr_decay 0.95, patience 20 (utils/args.py).
+hyperparameter:
+  lr: 0.01
+  weight_decay: 0.0005
+  hidden: 32
+  dropout: 0.5
+  lr_decay: 0.95
+  patience: 20
+  epochs: 300

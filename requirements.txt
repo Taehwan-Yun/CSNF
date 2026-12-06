@@ -1,0 +1,9 @@
+# CSNF 실행 환경: Python 3.10 이상, CPU로 충분합니다(그래프 노드 511개).
+# README 결과표는 Python 3.13, torch 2.15.0, numpy 2.5.3, scipy 1.18.1, scikit-learn 1.9.1, PyYAML 6.0.3으로 만들었습니다.
+# 아래는 최소 버전입니다. PyTorch Geometric은 더 이상 필요하지 않습니다(GCN·GAT를 torch로 직접 계산).
+#   pip install -r requirements.txt
+torch>=2.0
+numpy>=1.24
+scipy>=1.10
+scikit-learn>=1.2
+PyYAML>=6.0             # config/*.yaml 읽기(utils/setup.py)

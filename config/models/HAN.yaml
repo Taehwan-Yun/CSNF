@@ -1,0 +1,13 @@
+# HAN settings, chosen on the validation set (python -B hp_sweep.py --models HAN --seeds 0 1 2, tables/hp_sweep_HAN.csv):
+# the candidate with the highest mean validation AUROC over seeds 0-2 and the 4 label rates. HAN is about 20 times slower
+# than a GCN, so it had fewer candidates (hp_sweep.HAN_STAGE1) and seeds. Only the learning rate changed from the
+# shared starting settings (the original code's GCN settings; HAN's own: 8 heads of size 8, as in the HAN paper).
+hyperparameter:
+  lr: 0.03
+  weight_decay: 0.0005
+  hidden: 8
+  heads: 8
+  dropout: 0.0
+  lr_decay: 0.95
+  patience: 20
+  epochs: 300

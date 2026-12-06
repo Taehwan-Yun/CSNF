@@ -1,0 +1,14 @@
+# SNFGCN (proposed) settings of the final GCN on the fused graph, chosen on the validation set (python -B hp_sweep.py,
+# tables/hp_sweep_SNFGCN.csv): the candidate with the highest mean validation AUROC over seeds 0-4 and the 4 label rates.
+# Only the hidden size changed from the original code's settings (8; the other candidates were within 0.003).
+# The first-stage sGCNs, whose embeddings SNF fuses, use config/models/sGCN.yaml.
+hyperparameter:
+  lr: 0.01
+  weight_decay: 0.0005
+  hidden: 64
+  dropout: 0.0
+  lr_decay: 0.95
+  patience: 20
+  epochs: 300
+  snf_iter: 20
+  snf_mu: 0.5

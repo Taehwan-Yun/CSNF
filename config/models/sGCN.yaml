@@ -1,0 +1,12 @@
+# sGCN (GCN on one graph) settings, chosen on the validation set (python -B hp_sweep.py, tables/hp_sweep_sGCN.csv):
+# the candidate with the highest mean validation AUROC over graphs 1-3, seeds 0-4 and the 4 label rates.
+# eGCN and the proposed models (SNFGCN*) train their first-stage sGCNs with these settings too.
+# The original code: lr 0.01, weight_decay 5e-4, hidden 8, dropout 0, lr_decay 0.95, patience 20 (utils/args.py).
+hyperparameter:
+  lr: 0.1
+  weight_decay: 0.005
+  hidden: 64
+  dropout: 0.5
+  lr_decay: 1.0
+  patience: 20
+  epochs: 300

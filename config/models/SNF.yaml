@@ -1,0 +1,6 @@
+# SNF (label propagation on the SNF-fused raw graphs) settings, chosen on the validation set (python -B hp_sweep.py,
+# tables/hp_sweep_SNF.csv): mu in {0.1, ..., 100} x SNF iterations in {5, 10, 20, 40}, the highest mean validation AUROC
+# over seeds 0-4 and the 4 label rates (the top candidates were within 0.001).
+hyperparameter:
+  lp_mu: 3.0
+  snf_iter: 5
